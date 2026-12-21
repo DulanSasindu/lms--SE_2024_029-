@@ -1,70 +1,80 @@
 package lms.service;
 
-import lms.model.Book;
-import lms.model.DVD;
-import lms.model.LibraryItem;
-import lms.model.Member;
+import lms.model.*;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class Library {
-    private final List<LibraryItem> items = new ArrayList<>();
-    private final List<Member> members = new ArrayList<>();
+    private List<LibraryItem> items = new ArrayList<>();
+    private List<Member> members = new ArrayList<>();
+
+    public void addItem(Book book) {
+        items.add(book);
+        System.out.println("Added via addItem(Book): " + book.getTitle());
+    }
+
+    public void addItem(DVD dvd) {
+        items.add(dvd);
+        System.out.println("Added via addItem(DVD): " + dvd.getTitle());
+    }
 
     public void addItem(LibraryItem item) {
         items.add(item);
         System.out.println("Added via addItem(LibraryItem): " + item.getTitle());
     }
 
-    public void addItem(Book book) {
-        items.add(book);
-        System.out.println("Added via addItem(Book) - extra step: logging to 'new arrivals': " + book.getTitle());
-    }
-
-    public void addItem(DVD dvd) {
-        items.add(dvd);
-        System.out.println("Added via addItem(DVD) - extra step: checking disc condition: " + dvd.getTitle());
-    }
-
     public void addMember(Member member) {
         members.add(member);
-        System.out.println("Member added successfully!");
-    }
-
-    public void streamIfPossible(LibraryItem item) {
-        if (item instanceof DVD dvd) {
-            System.out.println("Streaming \"" + dvd.getTitle() + "\" (" + dvd.getDurationMinutes() + " min)...");
-        } else {
-            System.out.println(item.getTitle() + " cannot be streamed - it isn't a DVD.");
-        }
     }
 
     public void listItems() {
-        System.out.println("\n--- Items in the library ---");
+        System.out.println("--- Library Items ---");
         for (LibraryItem item : items) {
             System.out.println(item);
         }
     }
 
     public void listMembers() {
-        System.out.println("\n--- Registered members ---");
+        System.out.println("--- Members ---");
         for (Member member : members) {
             System.out.println(member);
         }
     }
 
     public void printAllLateFees(int daysLate) {
-        System.out.println("\n--- Late fees if " + daysLate + " day(s) late ---");
+        System.out.println("--- Late fees if " + daysLate + " day(s) late ---");
         for (LibraryItem item : items) {
             System.out.println(item.getTitle() + ": " + item.calculateLateFee(daysLate));
         }
     }
 
-    public List<LibraryItem> getItems() {
-        return items;
+    public void streamIfPossible(LibraryItem item) {
+        if (item instanceof DVD dvd) {
+            System.out.println("Streaming " + dvd.getTitle() + " (" + dvd.getDurationMinutes() + " min)");
+        } else {
+            System.out.println(item.getTitle() + " cannot be streamed.");
+        }
     }
 
-    public List<Member> getMembers() {
-        return members;
+    public void lend(Loanable thing, Member member) {
+        thing.loan(member);
+    }
+
+    public void reserveIfPossible(LibraryItem item, Member member) {
+        if (item instanceof Reservable r) {
+            r.reserve(member);
+        } else {
+            System.out.println(item.getTitle() + " cannot be reserved.");
+        }
+    }
+
+    public void printMembersByActivity() {
+        System.out.println("--- Members ranked by activity ---");
+        List<Member> sorted = new ArrayList<>(members);
+        Collections.sort(sorted);
+        for (Member m : sorted) {
+            System.out.println(m.getName() + " (" + m.getBorrowedCount() + " borrowed)");
+        }
     }
 }

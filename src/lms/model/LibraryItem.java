@@ -1,18 +1,16 @@
 package lms.model;
 
-public abstract class LibraryItem {
+public abstract class LibraryItem implements Loanable {
     private String id;
     private String title;
     private boolean isBorrowed;
 
     public LibraryItem(String id, String title) {
-        //setters call for direct field assignment
-        setId(id);
-        setTitle(title);
+        this.id = id;
+        this.title = title;
         this.isBorrowed = false;
     }
 
-    // Getters
     public String getId() {
         return id;
     }
@@ -25,34 +23,31 @@ public abstract class LibraryItem {
         return isBorrowed;
     }
 
-    // Setters (Validation)
-    public void setId(String id) {
-        if (id == null || id.isBlank()) {
-            throw new IllegalArgumentException("Id cannot be blank");
+    @Override
+    public void loan(Member member) {
+        if (isBorrowed) {
+            System.out.println(title + " is already on loan.");
+            return;
         }
-        this.id = id;
-    }
-
-    public void setTitle(String title) {
-        if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException("Title cannot be blank");
+        if (member.getBorrowedCount() >= member.getMaxBorrowLimit()) {
+            System.out.println(member.getName() + " has reached the borrow limit.");
+            return;
         }
-        this.title = title;
+        isBorrowed = true;
+        member.incrementBorrowedCount();
+        System.out.println(title + " loaned to " + member.getName());
     }
 
-    public void borrowItem() {
-        this.isBorrowed = true;
-    }
-
+    @Override
     public void returnItem() {
-        this.isBorrowed = false;
+        isBorrowed = false;
+        System.out.println(title + " returned.");
     }
 
-    public double calculateLateFee(int daysLate) {
-        return daysLate * 10.0;
-    }
+    public abstract double calculateLateFee(int daysLate);
 
+    @Override
     public String toString() {
-        return getClass().getSimpleName() + "{id='" + id + "', title='" + title + "', borrowed=" + isBorrowed + "}";
+        return id + " - " + title + (isBorrowed ? " (Borrowed)" : " (Available)");
     }
 }
