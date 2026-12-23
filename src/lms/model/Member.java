@@ -42,4 +42,9 @@ public class Member implements Comparable<Member> {
     public String toString() {
         return memberId + " - " + name + " (" + borrowedCount + "/" + maxBorrowLimit + ")";
     }
+    public void decrementBorrowedCount() {
+        if (borrowedCount > 0) {
+            borrowedCount--;
+        }
+    }
 }

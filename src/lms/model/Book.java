@@ -6,6 +6,9 @@ public class Book extends LibraryItem implements Reservable {
 
     public Book(String id, String title, String author) {
         super(id, title);
+        if (title == null || title.isBlank()) {
+            throw new IllegalArgumentException("Title cannot be blank");
+        }
         this.author = author;
         this.reservedBy = null;
     }
