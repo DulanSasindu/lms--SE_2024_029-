@@ -13,21 +13,35 @@ public class Library {
 
     public void addItem(Book book) {
         items.add(book);
-        System.out.println("Added via addItem(Book): " + book.getTitle());
     }
 
     public void addItem(DVD dvd) {
         items.add(dvd);
-        System.out.println("Added via addItem(DVD): " + dvd.getTitle());
     }
 
     public void addItem(LibraryItem item) {
         items.add(item);
-        System.out.println("Added via addItem(LibraryItem): " + item.getTitle());
+    }
+
+    public boolean hasItem(String id) {
+        for (LibraryItem item : items) {
+            if (item.getId().equals(id)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public List<LibraryItem> getItems() {
+        return Collections.unmodifiableList(items);
     }
 
     public void addMember(Member member) {
         members.add(member);
+    }
+
+    public List<Member> getMembers() {
+        return Collections.unmodifiableList(members);
     }
 
     public void listItems() {
