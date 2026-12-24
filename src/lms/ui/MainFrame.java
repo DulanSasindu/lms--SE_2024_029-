@@ -8,11 +8,15 @@ import lms.service.LibraryController;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.util.List;
 
 public class MainFrame extends JFrame {
     private final LibraryController controller;
     private final DefaultTableModel tableModel;
     private final JTable table;
+
+    private final JTextField searchField = new JTextField(18);
+    private final JButton searchButton = new JButton("Search");
 
     private final JTextField idField = new JTextField(12);
     private final JTextField titleField = new JTextField(12);
@@ -23,6 +27,7 @@ public class MainFrame extends JFrame {
     private final JButton addButton = new JButton("Add Item");
     private final JButton borrowButton = new JButton("Borrow");
     private final JButton returnButton = new JButton("Return");
+    private final JButton loanReportButton = new JButton("Loan Report");
 
     private final JLabel statusLabel = new JLabel("Ready");
 
@@ -58,20 +63,30 @@ public class MainFrame extends JFrame {
 
         JLabel heading = new JLabel("Library Management System", SwingConstants.CENTER);
         heading.setFont(heading.getFont().deriveFont(Font.BOLD, 20f));
-        heading.setBorder(BorderFactory.createEmptyBorder(10, 0, 6, 0));
+        heading.setBorder(BorderFactory.createEmptyBorder(10, 0, 4, 0));
+
+        JPanel searchBar = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 4));
+        searchBar.add(new JLabel("Search:"));
+        searchBar.add(searchField);
+        searchBar.add(searchButton);
+
+        JPanel north = new JPanel(new BorderLayout());
+        north.add(heading, BorderLayout.NORTH);
+        north.add(searchBar, BorderLayout.SOUTH);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 6));
         buttons.add(new JLabel("Member:"));
         buttons.add(memberBox);
         buttons.add(borrowButton);
         buttons.add(returnButton);
+        buttons.add(loanReportButton);
 
         JPanel south = new JPanel(new BorderLayout());
         south.add(statusLabel, BorderLayout.WEST);
         south.add(buttons, BorderLayout.EAST);
 
         setLayout(new BorderLayout());
-        add(heading, BorderLayout.NORTH);
+        add(north, BorderLayout.NORTH);
         add(west, BorderLayout.WEST);
         add(new JScrollPane(table), BorderLayout.CENTER);
         add(south, BorderLayout.SOUTH);
@@ -79,17 +94,39 @@ public class MainFrame extends JFrame {
         wireEvents();
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(920, 460);
+        setSize(960, 480);
         setLocationRelativeTo(null);
 
         loadMembers();
-        refreshTable();
+        refreshTable(controller.getItems());
     }
 
     private void wireEvents() {
         addButton.addActionListener(e -> onAdd());
         borrowButton.addActionListener(e -> onBorrow());
         returnButton.addActionListener(e -> onReturn());
+        searchButton.addActionListener(e -> onSearch());
+        searchField.addActionListener(e -> onSearch());
+        loanReportButton.addActionListener(e -> onLoanReport());
+    }
+
+    private void onSearch() {
+        String query = searchField.getText();
+        List<LibraryItem> results = controller.search(query);
+        refreshTable(results);
+        String trimmed = query == null ? "" : query.trim();
+        setStatus(trimmed.isEmpty()
+                ? "Showing all items (" + results.size() + ")"
+                : "Search '" + trimmed + "' -> " + results.size() + " match(es)");
+    }
+
+    private void onLoanReport() {
+        JOptionPane.showMessageDialog(
+                this,
+                controller.loanReport(),
+                "Loan Report",
+                JOptionPane.INFORMATION_MESSAGE
+        );
     }
 
     private void onAdd() {
@@ -105,7 +142,7 @@ public class MainFrame extends JFrame {
             idField.setText("");
             titleField.setText("");
             detailField.setText("");
-            refreshTable();
+            refreshTable(controller.search(searchField.getText()));
         } catch (IllegalArgumentException ex) {
             showError("Cannot add item", ex.getMessage());
         }
@@ -120,7 +157,7 @@ public class MainFrame extends JFrame {
         try {
             controller.borrow(itemId, memberId);
             setStatus(itemId + " borrowed by " + memberId);
-            refreshTable();
+            refreshTable(controller.search(searchField.getText()));
         } catch (ItemNotAvailableException ex) {
             showError("Cannot borrow", ex.getMessage());
         } catch (MemberNotFoundException ex) {
@@ -134,7 +171,7 @@ public class MainFrame extends JFrame {
         try {
             controller.giveBack(itemId);
             setStatus(itemId + " returned");
-            refreshTable();
+            refreshTable(controller.search(searchField.getText()));
         } catch (ItemNotAvailableException ex) {
             showError("Cannot return", ex.getMessage());
         }
@@ -170,9 +207,9 @@ public class MainFrame extends JFrame {
         }
     }
 
-    private void refreshTable() {
+    private void refreshTable(List<LibraryItem> items) {
         tableModel.setRowCount(0);
-        for (LibraryItem item : controller.getItems()) {
+        for (LibraryItem item : items) {
             String status = item.isBorrowed()
                     ? "On loan: " + (item.getBorrower() != null ? item.getBorrower().getName() : "")
                     : "Available";

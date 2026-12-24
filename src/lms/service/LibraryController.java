@@ -4,6 +4,7 @@ import lms.exception.ItemNotAvailableException;
 import lms.model.*;
 
 import java.util.List;
+import java.util.Map;
 
 public class LibraryController {
     private final Library library;
@@ -46,6 +47,34 @@ public class LibraryController {
 
     public List<Member> getMembers() {
         return library.getMembers();
+    }
+
+    public List<LibraryItem> search(String text) {
+        if (text == null || text.isBlank()) {
+            return library.getItems();
+        }
+        return library.search(text);
+    }
+
+    public String loanReport() {
+        Map<String, Long> byMember = library.loansPerMember();
+        int availableCount = library.availableItems().size();
+
+        StringBuilder sb = new StringBuilder("Items currently on loan:\n");
+        if (byMember.isEmpty()) {
+            sb.append("  (none)\n");
+        } else {
+            byMember.forEach((name, count) ->
+                    sb.append("  ").append(name).append(": ").append(count).append("\n")
+            );
+        }
+        sb.append("\nAvailable: ").append(availableCount);
+
+        List<String> borrowedBooks = library.borrowedBookTitlesSorted();
+        if (!borrowedBooks.isEmpty()) {
+            sb.append("\nBorrowed books (A-Z): ").append(String.join(", ", borrowedBooks));
+        }
+        return sb.toString();
     }
 
     private int parseWholeNumber(String text, String label) {
