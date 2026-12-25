@@ -1,18 +1,20 @@
 package lms.model;
 
-public abstract class LibraryItem {
+import lms.exception.ItemNotAvailableException;
+
+public abstract class LibraryItem implements Loanable {
     private String id;
     private String title;
     private boolean isBorrowed;
+    private Member borrower;
 
     public LibraryItem(String id, String title) {
-        //setters call for direct field assignment
-        setId(id);
-        setTitle(title);
+        this.id = id;
+        this.title = title;
         this.isBorrowed = false;
+        this.borrower = null;
     }
 
-    // Getters
     public String getId() {
         return id;
     }
@@ -25,34 +27,41 @@ public abstract class LibraryItem {
         return isBorrowed;
     }
 
-    // Setters (Validation)
-    public void setId(String id) {
-        if (id == null || id.isBlank()) {
-            throw new IllegalArgumentException("Id cannot be blank");
+    public Member getBorrower() {
+        return borrower;
+    }
+
+    @Override
+    public void loan(Member member) throws ItemNotAvailableException {
+        if (isBorrowed) {
+            throw new ItemNotAvailableException(title + " is already on loan.");
         }
-        this.id = id;
-    }
-
-    public void setTitle(String title) {
-        if (title == null || title.isBlank()) {
-            throw new IllegalArgumentException("Title cannot be blank");
+        if (member.getBorrowedCount() >= member.getMaxBorrowLimit()) {
+            throw new ItemNotAvailableException(
+                    member.getName() + " has reached the limit of " + member.getMaxBorrowLimit() + " items."
+            );
         }
-        this.title = title;
+        isBorrowed = true;
+        borrower = member;
+        member.incrementBorrowedCount();
     }
 
-    public void borrowItem() {
-        this.isBorrowed = true;
+    @Override
+    public void returnItem() throws ItemNotAvailableException {
+        if (!isBorrowed) {
+            throw new ItemNotAvailableException(title + " is not on loan.");
+        }
+        isBorrowed = false;
+        if (borrower != null) {
+            borrower.decrementBorrowedCount();
+            borrower = null;
+        }
     }
 
-    public void returnItem() {
-        this.isBorrowed = false;
-    }
+    public abstract double calculateLateFee(int daysLate);
 
-    public double calculateLateFee(int daysLate) {
-        return daysLate * 10.0;
-    }
-
+    @Override
     public String toString() {
-        return getClass().getSimpleName() + "{id='" + id + "', title='" + title + "', borrowed=" + isBorrowed + "}";
+        return id + " - " + title + (isBorrowed ? " (Borrowed)" : " (Available)");
     }
 }
