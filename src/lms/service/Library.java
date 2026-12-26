@@ -11,32 +11,32 @@ public class Library {
     private final Repository<LibraryItem> items = new Repository<>(LibraryItem::getId);
     private final Repository<Member> members = new Repository<>(Member::getMemberId);
 
-    public void addItem(LibraryItem item) {
+    public synchronized void addItem(LibraryItem item) {
         items.add(item);
     }
 
-    public void addItem(Book book) {
+    public synchronized void addItem(Book book) {
         items.add(book);
     }
 
-    public void addItem(DVD dvd) {
+    public synchronized void addItem(DVD dvd) {
         items.add(dvd);
     }
 
-    public void addMember(Member member) {
+    public synchronized void addMember(Member member) {
         members.add(member);
     }
 
-    public boolean hasItem(String itemId) {
+    public synchronized boolean hasItem(String itemId) {
         return items.exists(itemId);
     }
 
-    public Member findMember(String memberId) {
+    public synchronized Member findMember(String memberId) {
         return members.findById(memberId)
                 .orElseThrow(() -> new MemberNotFoundException(memberId));
     }
 
-    public LibraryItem findItem(String itemId) throws ItemNotAvailableException {
+    public synchronized LibraryItem findItem(String itemId) throws ItemNotAvailableException {
         Optional<LibraryItem> found = items.findById(itemId);
         if (found.isEmpty()) {
             throw new ItemNotAvailableException("No item with id '" + itemId + "'");
@@ -44,22 +44,22 @@ public class Library {
         return found.get();
     }
 
-    public void borrowItem(String itemId, String memberId) throws ItemNotAvailableException {
+    public synchronized void borrowItem(String itemId, String memberId) throws ItemNotAvailableException {
         Member member = findMember(memberId);
         LibraryItem item = findItem(itemId);
         item.loan(member);
     }
 
-    public void returnItem(String itemId) throws ItemNotAvailableException {
+    public synchronized void returnItem(String itemId) throws ItemNotAvailableException {
         LibraryItem item = findItem(itemId);
         item.returnItem();
     }
 
-    public void lend(Loanable thing, Member member) throws ItemNotAvailableException {
+    public synchronized void lend(Loanable thing, Member member) throws ItemNotAvailableException {
         thing.loan(member);
     }
 
-    public void reserveIfPossible(LibraryItem item, Member member) {
+    public synchronized void reserveIfPossible(LibraryItem item, Member member) {
         if (item instanceof Reservable r) {
             r.reserve(member);
         } else {
@@ -67,36 +67,36 @@ public class Library {
         }
     }
 
-    public List<LibraryItem> getItems() {
+    public synchronized List<LibraryItem> getItems() {
         return items.findAll();
     }
 
-    public List<Member> getMembers() {
+    public synchronized List<Member> getMembers() {
         return members.findAll();
     }
 
-    public void listItems() {
+    public synchronized void listItems() {
         System.out.println("--- Library Items ---");
         for (LibraryItem item : items.findAll()) {
             System.out.println(item);
         }
     }
 
-    public void listMembers() {
+    public synchronized void listMembers() {
         System.out.println("--- Members ---");
         for (Member member : members.findAll()) {
             System.out.println(member);
         }
     }
 
-    public void printAllLateFees(int daysLate) {
+    public synchronized void printAllLateFees(int daysLate) {
         System.out.println("--- Late fees if " + daysLate + " day(s) late ---");
         for (LibraryItem item : items.findAll()) {
             System.out.println(item.getTitle() + ": " + item.calculateLateFee(daysLate));
         }
     }
 
-    public void streamIfPossible(LibraryItem item) {
+    public synchronized void streamIfPossible(LibraryItem item) {
         if (item instanceof DVD dvd) {
             System.out.println("Streaming " + dvd.getTitle() + " (" + dvd.getDurationMinutes() + " min)");
         } else {
@@ -104,7 +104,7 @@ public class Library {
         }
     }
 
-    public void printMembersByActivity() {
+    public synchronized void printMembersByActivity() {
         System.out.println("--- Members ranked by activity ---");
         List<Member> sorted = members.findAll();
         Collections.sort(sorted);
@@ -113,7 +113,7 @@ public class Library {
         }
     }
 
-    public List<LibraryItem> search(String text) {
+    public synchronized List<LibraryItem> search(String text) {
         String q = text == null ? "" : text.trim().toLowerCase();
         if (q.isEmpty()) {
             return items.findAll();
@@ -125,7 +125,7 @@ public class Library {
         );
     }
 
-    public Map<String, Long> loansPerMember() {
+    public synchronized Map<String, Long> loansPerMember() {
         return items.findAll().stream()
                 .filter(LibraryItem::isBorrowed)
                 .filter(i -> i.getBorrower() != null)
@@ -136,14 +136,14 @@ public class Library {
                 ));
     }
 
-    public List<LibraryItem> availableItems() {
+    public synchronized List<LibraryItem> availableItems() {
         return items.findAll().stream()
                 .filter(i -> !i.isBorrowed())
                 .sorted(Comparator.comparing(LibraryItem::getTitle))
                 .toList();
     }
 
-    public List<String> borrowedBookTitlesSorted() {
+    public synchronized List<String> borrowedBookTitlesSorted() {
         return items.findAll().stream()
                 .filter(i -> i.isBorrowed() && i instanceof Book)
                 .map(LibraryItem::getTitle)

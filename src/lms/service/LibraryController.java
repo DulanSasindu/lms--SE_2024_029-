@@ -28,7 +28,7 @@ public class LibraryController {
         Database.init();
     }
 
-    public void addItem(String type, String id, String title, String detail) {
+    public synchronized void addItem(String type, String id, String title, String detail) {
         String cleanId = id == null ? "" : id.trim();
         String cleanTitle = title == null ? "" : title.trim();
         String cleanDetail = detail == null ? "" : detail.trim();
@@ -57,7 +57,7 @@ public class LibraryController {
         }
     }
 
-    public void addMember(String id, String name, String type) {
+    public synchronized void addMember(String id, String name, String type) {
         String cleanId = id == null ? "" : id.trim();
         String cleanName = name == null ? "" : name.trim();
         if (cleanId.isEmpty() || cleanName.isEmpty()) {
@@ -83,7 +83,7 @@ public class LibraryController {
         }
     }
 
-    public void borrow(String itemId, String memberId) throws ItemNotAvailableException {
+    public synchronized void borrow(String itemId, String memberId) throws ItemNotAvailableException {
         String cleanItemId = itemId == null ? "" : itemId.trim();
         String cleanMemberId = memberId == null ? "" : memberId.trim();
 
@@ -104,7 +104,7 @@ public class LibraryController {
         }
     }
 
-    public void giveBack(String itemId) throws ItemNotAvailableException {
+    public synchronized void giveBack(String itemId) throws ItemNotAvailableException {
         String cleanItemId = itemId == null ? "" : itemId.trim();
         if (cleanItemId.isEmpty()) {
             throw new IllegalArgumentException("Item ID is required");
@@ -121,6 +121,11 @@ public class LibraryController {
         } catch (DataAccessException e) {
             throw new IllegalStateException("Could not return item '" + cleanItemId + "': " + e.getMessage(), e);
         }
+    }
+
+    public synchronized int countOverdue() {
+        int days = Integer.getInteger("lms.loan.days", 14);
+        return loanDAO.countOverdue(days);
     }
 
     public List<LibraryItem> getItems() {

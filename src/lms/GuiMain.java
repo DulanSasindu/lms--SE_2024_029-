@@ -1,4 +1,4 @@
-package lms.ui;
+package lms;
 
 import lms.dao.ItemDAO;
 import lms.dao.LoanDAO;
@@ -13,6 +13,7 @@ import lms.model.Member;
 import lms.model.Staff;
 import lms.model.Student;
 import lms.service.LibraryController;
+import lms.service.OverdueChecker;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
@@ -42,19 +43,23 @@ public class GuiMain extends JFrame {
 
     private final JComboBox<MemberOption> memberCombo = new JComboBox<>();
     private final JLabel statusLabel = new JLabel("Ready");
+    private final JLabel overdueLabel = new JLabel("Overdue (>14 days): 0");
+    private final JProgressBar progressBar = new JProgressBar(0, 100);
+    private JButton importBtn;
 
     public GuiMain(LibraryController controller) {
         super("Library Management System");
         this.controller = controller;
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(780, 430);
-        setMinimumSize(new Dimension(720, 400));
+        setSize(880, 460);
+        setMinimumSize(new Dimension(780, 420));
         setLocationRelativeTo(null);
 
         buildLayout();
         refreshMembers();
         refreshItems(controller.getItems());
+        startOverdueChecker();
     }
 
     private void buildLayout() {
@@ -65,12 +70,11 @@ public class GuiMain extends JFrame {
         header.setBorder(BorderFactory.createEmptyBorder(6, 8, 2, 8));
         add(header, BorderLayout.NORTH);
 
-        // Left sidebar: New item + Library (matches Lab 8 screenshots)
         JPanel leftPanel = new JPanel();
         leftPanel.setLayout(new BoxLayout(leftPanel, BoxLayout.Y_AXIS));
         leftPanel.setBorder(BorderFactory.createEmptyBorder(2, 6, 2, 4));
-        leftPanel.setPreferredSize(new Dimension(210, 0));
-        leftPanel.setMaximumSize(new Dimension(210, Integer.MAX_VALUE));
+        leftPanel.setPreferredSize(new Dimension(215, 0));
+        leftPanel.setMaximumSize(new Dimension(215, Integer.MAX_VALUE));
 
         JPanel newItemPanel = new JPanel(new GridLayout(5, 2, 4, 4));
         newItemPanel.setBorder(BorderFactory.createTitledBorder("New item"));
@@ -89,20 +93,23 @@ public class GuiMain extends JFrame {
         newItemPanel.add(addItemBtn);
         newItemPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, newItemPanel.getPreferredSize().height));
 
-        JPanel libraryPanel = new JPanel(new GridLayout(3, 1, 0, 4));
+        JPanel libraryPanel = new JPanel(new GridLayout(4, 1, 0, 4));
         libraryPanel.setBorder(BorderFactory.createTitledBorder("Library"));
 
         JButton newMemberBtn = new JButton("New Member...");
         JButton loanReportBtn = new JButton("Loan Report");
         JButton loanHistoryBtn = new JButton("Loan History");
+        importBtn = new JButton("Import Sample Books");
 
         newMemberBtn.addActionListener(e -> handleNewMember());
         loanReportBtn.addActionListener(e -> handleLoanReport());
         loanHistoryBtn.addActionListener(e -> handleLoanHistory());
+        importBtn.addActionListener(e -> handleImportSampleBooks());
 
         libraryPanel.add(newMemberBtn);
         libraryPanel.add(loanReportBtn);
         libraryPanel.add(loanHistoryBtn);
+        libraryPanel.add(importBtn);
         libraryPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, libraryPanel.getPreferredSize().height));
 
         leftPanel.add(newItemPanel);
@@ -110,7 +117,6 @@ public class GuiMain extends JFrame {
         leftPanel.add(libraryPanel);
         add(leftPanel, BorderLayout.WEST);
 
-        // Center: Search + Items table
         JPanel centerPanel = new JPanel(new BorderLayout(4, 4));
         centerPanel.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 6));
 
@@ -123,22 +129,22 @@ public class GuiMain extends JFrame {
 
         table.setRowHeight(20);
         table.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
-        if (table.getColumnModel().getColumnCount() >= 5) {
-            table.getColumnModel().getColumn(0).setPreferredWidth(55);
-            table.getColumnModel().getColumn(1).setPreferredWidth(155);
-            table.getColumnModel().getColumn(2).setPreferredWidth(70);
-            table.getColumnModel().getColumn(3).setPreferredWidth(115);
-            table.getColumnModel().getColumn(4).setPreferredWidth(165);
-        }
 
         centerPanel.add(searchPanel, BorderLayout.NORTH);
         centerPanel.add(new JScrollPane(table), BorderLayout.CENTER);
         add(centerPanel, BorderLayout.CENTER);
 
-        // Bottom: Status + Member + Borrow / Return
         JPanel bottomPanel = new JPanel(new BorderLayout(8, 0));
         bottomPanel.setBorder(BorderFactory.createEmptyBorder(2, 6, 6, 6));
-        bottomPanel.add(statusLabel, BorderLayout.WEST);
+
+        progressBar.setStringPainted(true);
+        progressBar.setPreferredSize(new Dimension(145, 20));
+
+        JPanel leftStatus = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        leftStatus.add(statusLabel);
+        leftStatus.add(overdueLabel);
+        leftStatus.add(progressBar);
+        bottomPanel.add(leftStatus, BorderLayout.WEST);
 
         JPanel actionPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
         actionPanel.add(new JLabel("Member:"));
@@ -154,6 +160,27 @@ public class GuiMain extends JFrame {
         bottomPanel.add(actionPanel, BorderLayout.EAST);
 
         add(bottomPanel, BorderLayout.SOUTH);
+    }
+
+    private void startOverdueChecker() {
+        int days = Integer.getInteger("lms.loan.days", 14);
+        OverdueChecker.start(controller, 3000, count ->
+                SwingUtilities.invokeLater(() -> overdueLabel.setText("Overdue (>" + days + " days): " + count))
+        );
+    }
+
+    private void handleImportSampleBooks() {
+        importBtn.setEnabled(false);
+        progressBar.setValue(0);
+        progressBar.setString("Importing...");
+        statusLabel.setText("Importing sample books...");
+
+        ImportWorker worker = new ImportWorker(controller, progressBar, () -> {
+            refreshItems(controller.getItems());
+            importBtn.setEnabled(true);
+            statusLabel.setText("Import finished");
+        });
+        worker.execute();
     }
 
     private void handleAddItem() {
